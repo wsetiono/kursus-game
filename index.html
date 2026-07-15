@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FunChannel - Games, Videos & Shows!</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        'fun-orange': '#FF6B35',
+        'fun-yellow': '#FFD23F',
+        'fun-green': '#06D6A0',
+        'fun-blue': '#118AB2',
+        'fun-pink': '#EF476F',
+        'fun-purple': '#7B2FBE',
+        'fun-dark': '#1A1A2E',
+        'fun-navy': '#16213E',
+        'fun-light': '#F8F9FA',
+      },
+      fontFamily: {
+        'heading': ['"Fredoka One"', 'cursive'],
+        'body': ['"Nunito"', 'sans-serif'],
+      }
+    }
+  }
+}
+</script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Nunito', sans-serif; background: #F8F9FA; overflow-x: hidden; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+  }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(-2deg); }
+    50% { transform: rotate(2deg); }
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes marquee {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  .animate-float { animation: float 3s ease-in-out infinite; }
+  .animate-wiggle { animation: wiggle 1s ease-in-out infinite; }
+  .animate-slideIn { animation: slideIn 0.6s ease-out forwards; }
+  .animate-marquee { animation: marquee 20s linear infinite; }
+
+  .card-hover { transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .card-hover:hover { transform: translateY(-8px) scale(1.03); }
+
+  .show-card { position: relative; border-radius: 16px; overflow: hidden; cursor: pointer; }
+  .show-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 60%;
+    background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+    pointer-events: none;
+  }
+  /*.show-card .show-info { position: relative; z-index: 2; }*/
+
+  .nav-link { position: relative; }
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    bottom: -4px; left: 50%; right: 50%;
+    height: 3px;
+    background: #FFD23F;
+    border-radius: 2px;
+    transition: all 0.3s ease;
+  }
+  .nav-link:hover::after, .nav-link.active::after {
+    left: 0; right: 0;
+  }
+
+  .blob-1 {
+    position: absolute;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(255,107,53,0.15), transparent 70%);
+    border-radius: 50%;
+    top: -100px; right: -100px;
+    pointer-events: none;
+  }
+  .blob-2 {
+    position: absolute;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(6,214,160,0.1), transparent 70%);
+    border-radius: 50%;
+    bottom: -150px; left: -150px;
+    pointer-events: none;
+  }
+
+  .game-card {
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+    cursor: pointer;
+  }
+  .game-card .play-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .game-card:hover .play-overlay { opacity: 1; }
+
+  .category-pill {
+    white-space: nowrap;
+    padding: 8px 20px;
+    border-radius: 50px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 2px solid transparent;
+  }
+  .category-pill:hover { transform: scale(1.05); }
+  .category-pill.active { border-color: currentColor; }
+
+  .hero-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+  }
+  .hero-slide.active { opacity: 1; }
+
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: #1A1A2E;
+    color: white;
+    padding: 14px 28px;
+    border-radius: 50px;
+    font-weight: 700;
+    z-index: 9999;
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  .mobile-menu {
+    position: fixed;
+    inset: 0;
+    background: #1A1A2E;
+    z-index: 100;
+    transform: translateX(100%);
+    transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .mobile-menu.open { transform: translateX(0); }
+
+  .search-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(26,26,46,0.95);
+    z-index: 200;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 120px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  .search-overlay.open { opacity: 1; pointer-events: all; }
+
+  .video-duration {
+    position: absolute;
+    bottom: 8px; right: 8px;
+    background: rgba(0,0,0,0.8);
+    color: white;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    z-index: 5;
+  }
+</style>
+</head>
+<body>
+
+<!-- Toast -->
+<div id="toast" class="toast">Added to your favorites! ⭐</div>
+
+<!-- Search Overlay -->
+<div id="searchOverlay" class="search-overlay">
+  <div class="w-full max-w-2xl px-6">
+    <div class="flex items-center gap-4 mb-8">
+      <div class="flex-1 relative">
+        <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-6 h-6 text-gray-400"></i>
+        <input id="searchInput" type="text" placeholder="Search shows, games, videos..."
+          class="w-full pl-14 pr-6 py-4 rounded-full bg-white text-fun-dark text-lg font-bold outline-none focus:ring-4 focus:ring-fun-yellow/50">
+      </div>
+      <button onclick="toggleSearch()" class="p-3 rounded-full bg-white/10 hover:bg-white/20 transition-colors">
+        <i data-lucide="x" class="w-6 h-6 text-white"></i>
+      </button>
+    </div>
+    <div id="searchResults" class="space-y-3">
+      <p class="text-white/60 font-semibold text-center py-12">Start typing to search...</p>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile Menu -->
+<div id="mobileMenu" class="mobile-menu">
+  <div class="flex items-center justify-between p-6">
+    <span class="font-heading text-2xl text-fun-yellow">FunChannel</span>
+    <button onclick="toggleMobileMenu()" class="p-2">
+      <i data-lucide="x" class="w-7 h-7 text-white"></i>
+    </button>
+  </div>
+  <nav class="flex flex-col items-center gap-6 mt-12">
+    <a href="#" onclick="navigateTo('shows')" class="text-white text-2xl font-heading hover:text-fun-yellow transition-colors">Shows</a>
+    <a href="#" onclick="navigateTo('games')" class="text-white text-2xl font-heading hover:text-fun-green transition-colors">Games</a>
+    <a href="#" onclick="navigateTo('videos')" class="text-white text-2xl font-heading hover:text-fun-pink transition-colors">Videos</a>
+    <a href="#" onclick="navigateTo('schedule')" class="text-white text-2xl font-heading hover:text-fun-blue transition-colors">Schedule</a>
+    <a href="#" onclick="navigateTo('quiz')" class="text-white text-2xl font-heading hover:text-fun-purple transition-colors">Quizzes</a>
+  </nav>
+  <div class="flex items-center justify-center gap-4 mt-16">
+    <button class="bg-fun-orange text-white font-bold px-8 py-3 rounded-full hover:scale-105 transition-transform">Sign In</button>
+  </div>
+</div>
+
+<!-- Navigation -->
+<header class="fixed top-0 left-0 right-0 z-50 bg-fun-dark/95 backdrop-blur-md border-b border-white/5">
+  <div class="max-w-[1400px] mx-auto px-4 lg:px-8">
+    <div class="flex items-center justify-between h-16 lg:h-20">
+      <!-- Logo -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+        <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-gradient-to-br from-fun-orange to-fun-yellow flex items-center justify-center">
+          <span class="font-heading text-white text-lg lg:text-xl">F</span>
+        </div>
+        <span class="font-heading text-xl lg:text-2xl text-white">Fun<span class="text-fun-yellow">Channel</span></span>
+      </div>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden lg:flex items-center gap-8">
+        <a href="#shows" class="nav-link active text-white font-bold text-sm uppercase tracking-wider hover:text-fun-yellow transition-colors">Shows</a>
+        <a href="#games" class="nav-link text-white/70 font-bold text-sm uppercase tracking-wider hover:text-fun-green transition-colors">Games</a>
+        <a href="#videos" class="nav-link text-white/70 font-bold text-sm uppercase tracking-wider hover:text-fun-pink transition-colors">Videos</a>
+        <a href="#schedule" class="nav-link text-white/70 font-bold text-sm uppercase tracking-wider hover:text-fun-blue transition-colors">Schedule</a>
+        <a href="#quiz" class="nav-link text-white/70 font-bold text-sm uppercase tracking-wider hover:text-fun-purple transition-colors">Quizzes</a>
+      </nav>
+
+      <!-- Right actions -->
+      <div class="flex items-center gap-3">
+        <button onclick="toggleSearch()" class="p-2.5 rounded-full hover:bg-white/10 transition-colors">
+          <i data-lucide="search" class="w-5 h-5 text-white"></i>
+        </button>
+        <button onclick="showToast('Sign in feature coming soon!')" class="hidden md:flex items-center gap-2 bg-fun-orange hover:bg-fun-orange/90 text-white font-bold text-sm px-5 py-2.5 rounded-full transition-all hover:scale-105">
+          <i data-lucide="user" class="w-4 h-4"></i>
+          Sign In
+        </button>
+        <button onclick="toggleMobileMenu()" class="lg:hidden p-2.5 rounded-full hover:bg-white/10 transition-colors">
+          <i data-lucide="menu" class="w-6 h-6 text-white"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="pt-16 lg:pt-20">
+
+  <!-- Hero Carousel -->
+  <section class="relative h-[500px] md:h-[600px] lg:h-[680px] overflow-hidden bg-fun-dark">
+    <div id="heroCarousel" class="relative h-full">
+      <!-- Slide 1 -->
+      <div class="hero-slide active" style="background: linear-gradient(135deg, #FF6B35 0%, #FFD23F 50%, #06D6A0 100%);">
+        <div class="absolute inset-0">
+          <img src="https://images.unsplash.com/photo-1612287230202-1ff1d85d1bdf?q=80&w=871&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="" class="w-full h-full object-cover opacity-40">
+        </div>
+        <div class="relative h-full max-w-[1400px] mx-auto px-4 lg:px-8 flex items-center">
+          <div class="max-w-xl animate-slideIn">
+            <span class="inline-block bg-white/20 backdrop-blur-sm text-white font-bold text-xs uppercase tracking-widest px-4 py-2 rounded-full mb-4">Game Development</span>
+            <h1 class="font-heading text-4xl md:text-6xl lg:text-7xl text-white leading-tight mb-4" style="text-shadow: 0 4px 20px rgba(0,0,0,0.3);">Game Development Course</h1>
+            <p class="text-white/90 text-lg md:text-xl font-semibold mb-8 max-w-md">Start learning game development by making a fun and engaging game.</p>
+            <div class="flex flex-wrap gap-3">
+              <button onclick="showToast('Now playing: Space Adventurers!')" class="bg-white text-fun-orange font-bold px-8 py-3.5 rounded-full hover:scale-105 transition-transform flex items-center gap-2">
+                <i data-lucide="play" class="w-5 h-5 fill-current"></i>
+                Watch Now
+              </button>
+              <button onclick="showToast('Added to your list!')" class="bg-white/20 backdrop-blur-sm text-white font-bold px-8 py-3.5 rounded-full hover:bg-white/30 transition-colors">
+                + My List
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slide 2 -->
+      <div class="hero-slide" style="background: linear-gradient(135deg, #7B2FBE 0%, #EF476F 50%, #FFD23F 100%);">
+        <div class="absolute inset-0">
+          <img src="https://images.unsplash.com/photo-1552820728-8b83bb6b773f?q=80&w=870&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="" class="w-full h-full object-cover opacity-40">
+        </div>
+        <div class="relative h-full max-w-[1400px] mx-auto px-4 lg:px-8 flex items-center">
+          <div class="max-w-xl">
+            <span class="inline-block bg-white/20 backdrop-blur-sm text-white font-bold text-xs uppercase tracking-widest px-4 py-2 rounded-full mb-4">Game Project</span>
+            <h1 class="font-heading text-4xl md:text-6xl lg:text-7xl text-white leading-tight mb-4" style="text-shadow: 0 4px 20px rgba(0,0,0,0.3);">Explore Our Game Project</h1>
+            <p class="text-white/90 text-lg md:text-xl font-semibold mb-8 max-w-md">You can choose what game you want to create from our collection.</p>
+            <div class="flex flex-wrap gap-3">
+              <button onclick="showToast('Now playing: Detective Club!')" class="bg-white text-fun-purple font-bold px-8 py-3.5 rounded-full hover:scale-105 transition-transform flex items-center gap-2">
+                <i data-lucide="play" class="w-5 h-5 fill-current"></i>
+                Watch Now
+              </button>
+              <button onclick="showToast('Added to your list!')" class="bg-white/20 backdrop-blur-sm text-white font-bold px-8 py-3.5 rounded-full hover:bg-white/30 transition-colors">
+                + My List
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slide 3 -->
+      <div class="hero-slide" style="background: linear-gradient(135deg, #118AB2 0%, #06D6A0 50%, #FFD23F 100%);">
+        <div class="absolute inset-0">
+          <img src="https://images.unsplash.com/photo-1585620385456-4759f9b5c7d9?q=80&w=870&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="" class="w-full h-full object-cover opacity-40">
+        </div>
+        <div class="relative h-full max-w-[1400px] mx-auto px-4 lg:px-8 flex items-center">
+          <div class="max-w-xl">
+            <span class="inline-block bg-white/20 backdrop-blur-sm text-white font-bold text-xs uppercase tracking-widest px-4 py-2 rounded-full mb-4">Learn from fundamental</span>
+            <h1 class="font-heading text-4xl md:text-6xl lg:text-7xl text-white leading-tight mb-4" style="text-shadow: 0 4px 20px rgba(0,0,0,0.3);">Learn from fundamental</h1>
+            <p class="text-white/90 text-lg md:text-xl font-semibold mb-8 max-w-md">You will learn every process from the beginning so that you will grasp strong foundation of game development.</p>
+            <div class="flex flex-wrap gap-3">
+              <button onclick="showToast('Now playing: Ocean Depths!')" class="bg-white text-fun-blue font-bold px-8 py-3.5 rounded-full hover:scale-105 transition-transform flex items-center gap-2">
+                <i data-lucide="play" class="w-5 h-5 fill-current"></i>
+                Watch Now
+              </button>
+              <button onclick="showToast('Added to your list!')" class="bg-white/20 backdrop-blur-sm text-white font-bold px-8 py-3.5 rounded-full hover:bg-white/30 transition-colors">
+                + My List
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Carousel Controls -->
+    <div class="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-3 z-10">
+      <button onclick="prevSlide()" class="w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center hover:bg-white/40 transition-colors">
+        <i data-lucide="chevron-left" class="w-5 h-5 text-white"></i>
+      </button>
+      <div class="flex gap-2" id="heroDots">
+        <button onclick="goToSlide(0)" class="w-3 h-3 rounded-full bg-white transition-all"></button>
+        <button onclick="goToSlide(1)" class="w-3 h-3 rounded-full bg-white/40 transition-all"></button>
+        <button onclick="goToSlide(2)" class="w-3 h-3 rounded-full bg-white/40 transition-all"></button>
+      </div>
+      <button onclick="nextSlide()" class="w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center hover:bg-white/40 transition-colors">
+        <i data-lucide="chevron-right" class="w-5 h-5 text-white"></i>
+      </button>
+    </div>
+
+    <!-- Floating shapes -->
+    <div class="absolute top-20 right-20 w-16 h-16 bg-fun-yellow/20 rounded-full animate-float hidden lg:block"></div>
+    <div class="absolute bottom-40 right-40 w-10 h-10 bg-fun-green/20 rounded-lg animate-wiggle rotate-45 hidden lg:block"></div>
+  </section>
+
+  <!-- Marquee Ticker -->
+  <div class="bg-fun-yellow py-2.5 overflow-hidden">
+    <div class="animate-marquee flex items-center gap-8 whitespace-nowrap">
+      <span class="font-bold text-fun-dark text-sm uppercase tracking-wider">🚀 Game Development</span>
+      <span class="text-fun-dark/40">•</span>
+      <span class="font-bold text-fun-dark text-sm uppercase tracking-wider">🎮 Get Certificate</span>
+      <span class="text-fun-dark/40">•</span>
+      <span class="font-bold text-fun-dark text-sm uppercase tracking-wider">⭐ Learn From Foundation</span>
+      <span class="text-fun-dark/40">•</span>
+      <span class="font-bold text-fun-dark text-sm uppercase tracking-wider">📺 Perfect as Hobby</span>
+      <span class="text-fun-dark/40">•</span>
+      <span class="font-bold text-fun-dark text-sm uppercase tracking-wider">🚀 On Demand Job</span>
+      <span class="text-fun-dark/40">•</span>
+      <span class="font-bold text-fun-dark text-sm uppercase tracking-wider">🎮 High Paying Job</span>
+      <span class="text-fun-dark/40">•</span>
+      <span class="font-bold text-fun-dark text-sm uppercase tracking-wider">⭐ 2D Game Development</span>
+      <span class="text-fun-dark/40">•</span>
+      <span class="font-bold text-fun-dark text-sm uppercase tracking-wider">📺 Prepare You to be Game Developer</span>
+    </div>
+  </div>
+
+  <!-- Shows Section -->
+  <section id="shows" class="py-12 lg:py-20 relative">
+    <div class="blob-1"></div>
+    <div class="max-w-[1400px] mx-auto px-4 lg:px-8">
+      <div class="flex items-end justify-between mb-8">
+        <div>
+          <h2 class="font-heading text-3xl lg:text-4xl text-fun-dark">Why Learn With Us</h2>
+          <p class="text-gray-500 font-semibold mt-1">Several reason why you must learn with us</p>
+        </div>
+        <!--<button onclick="showToast('Browse all shows coming soon!')" class="hidden md:flex items-center gap-2 text-fun-orange font-bold hover:gap-3 transition-all">
+          See All <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>-->
+      </div>
+
+      <!-- Category Pills -->
+      <!--<div class="flex gap-3 mb-8 overflow-x-auto no-scrollbar pb-2">
+        <button class="category-pill bg-fun-orange text-white active" onclick="filterShows(this, 'all')">All Shows</button>
+        <button class="category-pill bg-fun-orange/10 text-fun-orange" onclick="filterShows(this, 'action')">Action</button>
+        <button class="category-pill bg-fun-green/10 text-fun-green" onclick="filterShows(this, 'comedy')">Comedy</button>
+        <button class="category-pill bg-fun-blue/10 text-fun-blue" onclick="filterShows(this, 'adventure')">Adventure</button>
+        <button class="category-pill bg-fun-purple/10 text-fun-purple" onclick="filterShows(this, 'mystery')">Mystery</button>
+      </div>-->
+
+      <!-- Shows Grid -->
+      <div id="showsGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 lg:gap-6">
+        <!-- Show cards generated by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Games Section -->
+  <section id="games" class="py-12 lg:py-20 bg-fun-dark relative overflow-hidden">
+    <div class="absolute inset-0">
+      <div class="absolute top-10 left-10 w-40 h-40 bg-fun-orange/5 rounded-full blur-3xl"></div>
+      <div class="absolute bottom-10 right-10 w-60 h-60 bg-fun-green/5 rounded-full blur-3xl"></div>
+    </div>
+    <div class="max-w-[1400px] mx-auto px-4 lg:px-8 relative">
+      <div class="flex items-end justify-between mb-8">
+        <div>
+          <h2 class="font-heading text-3xl lg:text-4xl text-white">Game Projects</h2>
+          <p class="text-white/50 font-semibold mt-1">Our Collection of game project</p>
+        </div>
+        <button onclick="showToast('All games coming soon!')" class="hidden md:flex items-center gap-2 text-fun-green font-bold hover:gap-3 transition-all">
+          All Games <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 lg:gap-6" id="gamesGrid">
+        <!-- Generated by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Schedule Section -->
+  <section id="schedule" class="py-12 lg:py-20 bg-gradient-to-br from-fun-blue/5 to-fun-green/5">
+    <div class="max-w-[1400px] mx-auto px-4 lg:px-8">
+      <div class="text-center mb-10">
+        <h2 class="font-heading text-3xl lg:text-4xl text-fun-dark">Course Activities</h2>
+        <p class="text-gray-500 font-semibold mt-1">What will we learn in course</p>
+      </div>
+
+      <div class="max-w-3xl mx-auto space-y-3" id="scheduleList">
+        <!-- Generated by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Quiz Section -->
+  <section id="quiz" class="py-12 lg:py-20 relative overflow-hidden">
+    <div class="max-w-[1400px] mx-auto px-4 lg:px-8">
+      <div class="bg-gradient-to-br from-fun-purple via-fun-pink to-fun-orange rounded-3xl p-8 lg:p-16 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2"></div>
+        <div class="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/2"></div>
+        <div class="relative flex flex-col lg:flex-row items-center gap-10">
+          <div class="flex-1 text-center lg:text-left">
+            <span class="inline-block bg-white/20 text-white font-bold text-xs uppercase tracking-widest px-4 py-2 rounded-full mb-4">Interactive</span>
+            <h2 class="font-heading text-3xl lg:text-5xl text-white mb-4">Are You ready to become the next Game Developer?</h2>
+            <p class="text-white/80 text-lg font-semibold mb-8 max-w-md mx-auto lg:mx-0">Join us to register right now</p>
+            <button onclick="startQuiz()" id="quizStartBtn" class="bg-white text-fun-purple font-bold px-10 py-4 rounded-full hover:scale-105 transition-transform text-lg">
+              Contact Us →
+            </button>
+          </div>
+          <div class="flex-shrink-0">
+            <div class="w-48 h-48 lg:w-64 lg:h-64 rounded-3xl overflow-hidden shadow-2xl rotate-3 hover:rotate-0 transition-transform duration-500">
+              <img src="https://plus.unsplash.com/premium_photo-1770973538061-223585c2e9cc?q=80&w=764&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Quiz" class="w-full h-full object-cover">
+            </div>
+          </div>
+        </div>
+
+        <!-- Quiz Content (hidden initially) -->
+        <div id="quizContent" class="relative hidden mt-10">
+          <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-6 lg:p-10">
+            <div id="quizQuestion" class="text-center">
+              <p class="text-white/60 font-bold text-sm uppercase tracking-wider mb-2">Question <span id="quizNum">1</span> of 3</p>
+              <h3 id="quizQText" class="font-heading text-2xl lg:text-3xl text-white mb-8">It's Saturday morning! What are you doing?</h3>
+              <div id="quizOptions" class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl mx-auto">
+                <!-- Options generated by JS -->
+              </div>
+            </div>
+            <div id="quizResult" class="text-center hidden">
+              <div class="w-32 h-32 rounded-full bg-white/20 flex items-center justify-center mx-auto mb-6">
+                <span class="text-6xl">🦸</span>
+              </div>
+              <h3 class="font-heading text-3xl text-white mb-3">You're the Hero!</h3>
+              <p class="text-white/70 text-lg font-semibold max-w-md mx-auto mb-8">Brave, kind, and always ready for an adventure. You're the one everyone counts on!</p>
+              <button onclick="resetQuiz()" class="bg-white text-fun-purple font-bold px-8 py-3 rounded-full hover:scale-105 transition-transform">Take Again</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Newsletter -->
+  <section class="py-12 lg:py-16 bg-fun-dark">
+    <div class="max-w-[1400px] mx-auto px-4 lg:px-8">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-8">
+        <div>
+          <h3 class="font-heading text-2xl lg:text-3xl text-white">Get the FunChannel Newsletter!</h3>
+          <p class="text-white/50 font-semibold mt-1">New shows, games, and exclusives in your inbox.</p>
+        </div>
+        <div class="flex w-full md:w-auto gap-3">
+          <input id="emailInput" type="email" placeholder="your@email.com"
+            class="flex-1 md:w-72 px-6 py-3 rounded-full bg-white/10 text-white placeholder:text-white/30 font-semibold outline-none focus:ring-2 focus:ring-fun-yellow border border-white/10">
+          <button onclick="subscribeEmail()" class="bg-fun-yellow text-fun-dark font-bold px-8 py-3 rounded-full hover:scale-105 transition-transform whitespace-nowrap">
+            Subscribe
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Footer -->
+<footer class="bg-fun-navy py-12 lg:py-16">
+  <div class="max-w-[1400px] mx-auto px-4 lg:px-8">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-8 lg:gap-12 mb-12">
+      <div>
+        <div class="flex items-center gap-2 mb-6">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-fun-orange to-fun-yellow flex items-center justify-center">
+            <span class="font-heading text-white text-sm">F</span>
+          </div>
+          <span class="font-heading text-lg text-white">FunChannel</span>
+        </div>
+        <p class="text-white/40 text-sm font-semibold leading-relaxed">The best in kids' entertainment — shows, games, and videos that spark imagination!</p>
+      </div>
+      <div>
+        <h4 class="font-bold text-white text-sm uppercase tracking-wider mb-4">Explore</h4>
+        <ul class="space-y-3">
+          <li><a href="#shows" class="text-white/50 hover:text-fun-yellow text-sm font-semibold transition-colors">Shows</a></li>
+          <li><a href="#games" class="text-white/50 hover:text-fun-green text-sm font-semibold transition-colors">Games</a></li>
+          <li><a href="#videos" class="text-white/50 hover:text-fun-pink text-sm font-semibold transition-colors">Videos</a></li>
+          <li><a href="#schedule" class="text-white/50 hover:text-fun-blue text-sm font-semibold transition-colors">Schedule</a></li>
+          <li><a href="#quiz" class="text-white/50 hover:text-fun-purple text-sm font-semibold transition-colors">Quizzes</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-bold text-white text-sm uppercase tracking-wider mb-4">More</h4>
+        <ul class="space-y-3">
+          <li><a href="#" onclick="showToast('Coming soon!')" class="text-white/50 hover:text-white text-sm font-semibold transition-colors">App Download</a></li>
+          <li><a href="#" onclick="showToast('Coming soon!')" class="text-white/50 hover:text-white text-sm font-semibold transition-colors">Parents' Corner</a></li>
+          <li><a href="#" onclick="showToast('Coming soon!')" class="text-white/50 hover:text-white text-sm font-semibold transition-colors">Contests</a></li>
+          <li><a href="#" onclick="showToast('Coming soon!')" class="text-white/50 hover:text-white text-sm font-semibold transition-colors">Fan Art</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-bold text-white text-sm uppercase tracking-wider mb-4">Follow Us</h4>
+        <div class="flex gap-3">
+          <a href="#" onclick="showToast('Social link!')" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-fun-blue transition-colors">
+            <i data-lucide="twitter" class="w-4 h-4 text-white"></i>
+          </a>
+          <a href="#" onclick="showToast('Social link!')" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-fun-pink transition-colors">
+            <i data-lucide="instagram" class="w-4 h-4 text-white"></i>
+          </a>
+          <a href="#" onclick="showToast('Social link!')" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-fun-red transition-colors">
+            <i data-lucide="youtube" class="w-4 h-4 text-white"></i>
+          </a>
+          <a href="#" onclick="showToast('Social link!')" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-fun-blue transition-colors">
+            <i data-lucide="facebook" class="w-4 h-4 text-white"></i>
+          </a>
+        </div>
+        <div class="mt-6 flex gap-2">
+          <div class="w-8 h-8 rounded bg-white/10 flex items-center justify-center text-white/40 text-xs font-bold">G</div>
+          <div class="w-8 h-8 rounded bg-white/10 flex items-center justify-center text-white/40 text-xs font-bold">PG</div>
+          <div class="w-8 h-8 rounded bg-white/10 flex items-center justify-center text-white/40 text-xs font-bold">TV-Y</div>
+          <div class="w-8 h-8 rounded bg-white/10 flex items-center justify-center text-white/40 text-xs font-bold">TV-Y7</div>
+        </div>
+      </div>
+    </div>
+    <div class="border-t border-white/10 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
+      <p class="text-white/30 text-sm font-semibold">© 2025 FunChannel. This is a demo — not a real website.</p>
+      <div class="flex gap-6">
+        <a href="#" onclick="showToast('Privacy Policy')" class="text-white/30 hover:text-white/60 text-sm font-semibold transition-colors">Privacy Policy</a>
+        <a href="#" onclick="showToast('Terms of Use')" class="text-white/30 hover:text-white/60 text-sm font-semibold transition-colors">Terms of Use</a>
+        <a href="#" onclick="showToast('Cookie Settings')" class="text-white/30 hover:text-white/60 text-sm font-semibold transition-colors">Cookies</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ========== DATA ==========
+const shows = [
+  { title: "Get Certificate", genre: "action", img: "certificate", color: "#FF6B35", new: false },
+  { title: "Learn from Foundation", genre: "mystery", img: "foundation", color: "#7B2FBE", new: false },
+  { title: "Perfect as Hobby", genre: "adventure", img: "hobby", color: "#118AB2", new: false },
+  { title: "On Demand Job", genre: "comedy", img: "ondemandjob", color: "#06D6A0", new: false },
+  { title: "High Paying Job", genre: "comedy", img: "highpaying", color: "#EF476F", new: false },
+];
+
+const games = [
+  { title: "Balloon Pop", img: "ballonpop-game", color: "#FF6B35", plays: "2.3M" },
+  { title: "Catch Using Net", img: "catchitemusingnet-game", color: "#06D6A0", plays: "1.8M" },
+  { title: "Flappy Bird", img: "flappybird-game", color: "#7B2FBE", plays: "3.1M" },
+  { title: "Puzzle Game", img: "jigsaw-game", color: "#EF476F", plays: "956K" },
+  { title: "Pacman", img: "pacman-game", color: "#118AB2", plays: "4.2M" },
+  { title: "Picture Matching", img: "picturematching-game", color: "#FFD23F", plays: "1.2M" },
+  { title: "Side Scroll", img: "sidescroll-game", color: "#06D6A0", plays: "2.7M" },
+  { title: "Space Invader", img: "spaceinvader-game", color: "#EF476F", plays: "890K" },
+  { title: "Tic Tac Toe", img: "tictactoe-game", color: "#EF476F", plays: "956K" },
+  { title: "Trex Runner", img: "trexrunner-game", color: "#118AB2", plays: "4.2M" },
+  { title: "Zombie Shooter", img: "zombieshooter-game", color: "#FFD23F", plays: "1.2M" },
+  { title: "Snake", img: "snake-game", color: "#06D6A0", plays: "2.7M" },
+  { title: "Pong", img: "pong-game", color: "#EF476F", plays: "890K" },
+];
+
+const videos = [
+  { title: "Best of Space Adventurers - Season 3", show: "Space Adventurers", duration: "12:34", img: "video-space-best", views: "1.2M" },
+  { title: "Detective Club: The Missing Trophy", show: "Detective Club", duration: "22:10", img: "video-detective-ep", views: "890K" },
+  { title: "How to Draw Robot Friends", show: "Robot Friends", duration: "5:42", img: "video-draw-robot", views: "2.1M" },
+  { title: "Behind the Scenes: Jungle Quest", show: "Jungle Quest", duration: "8:15", img: "video-jungle-bts", views: "567K" },
+  { title: "Laugh Factory Funniest Moments", show: "Laugh Factory", duration: "15:20", img: "video-laugh-funny", views: "3.4M" },
+  { title: "Ocean Depths Deep Dive Special", show: "Ocean Depths", duration: "45:00", img: "video-ocean-deep", views: "780K" },
+];
+
+const schedule = [
+  { time: "Step 1", title: "Game Fundamental", episode: "Fundamental of Game", status: "next", color: "#06D6A0" },
+  { time: "Step 2", title: "Install Software", episode: "Prepare the software", status: "next", color: "#EF476F" },
+  { time: "Step 3", title: "Project Setup", episode: "Setup of the project", status: "next", color: "#FF6B35" },
+  { time: "Step 4", title: "Import Game Asset", episode: "Importing asset needed for game", status: "next", color: "#06D6A0" },
+  { time: "Step 5", title: "Player Control", episode: "Create player control to play game", status: "next", color: "#7B2FBE" },
+  { time: "Step 6", title: "Game Logic", episode: "Logic overall of the game", status: "next", color: "#FFD23F" },
+  { time: "Step 7", title: "Summary", episode: "Summary of it", status: "next", color: "#7B2FBE" },
+];
+
+const quizData = [
+  {
+    question: "It's Saturday morning! What are you doing?",
+    options: ["Building something cool", "Watching cartoons in pajamas", "Exploring the neighborhood", "Reading a mystery book"],
+    results: ["inventor", "chill", "explorer", "detective"]
+  },
+  {
+    question: "Your friend loses their favorite toy. You...",
+    options: ["Build a replacement!", "Give them a big hug", "Organize a search party", "Analyze the clues to find it"],
+    results: ["inventor", "chill", "explorer", "detective"]
+  },
+  {
+    question: "Pick your superpower:",
+    options: ["Super intelligence", "Shapeshifting", "Super speed", "Mind reading"],
+    results: ["inventor", "chill", "explorer", "detective"]
+  }
+];
+
+const quizResults = {
+  inventor: { emoji: "🧪", title: "You're the Inventor!", desc: "Creative, curious, and always tinkering. You see problems as puzzles waiting to be solved!" },
+  chill: { emoji: "😎", title: "You're the Chill One!", desc: "Easy-going, warm, and the friend everyone wants around. You make everything more fun!" },
+  explorer: { emoji: "🗺️", title: "You're the Explorer!", desc: "Bold, adventurous, and fearless. No path is too tough when you're leading the way!" },
+  detective: { emoji: "🔍", title: "You're the Detective!", desc: "Sharp, observant, and brilliant. No detail escapes your eye!" }
+};
+
+// ========== RENDER FUNCTIONS ==========
+function renderShows(filter = 'all') {
+  const grid = document.getElementById('showsGrid');
+  const filtered = filter === 'all' ? shows : shows.filter(s => s.genre === filter);
+  grid.innerHTML = filtered.map((show, i) => `
+    <div class="show-card card-hover aspect-[3/4] relative" style="animation: slideIn 0.5s ease-out ${i * 0.08}s both;" onclick="showToast('Opening: ${show.title}')">
+      <img src="image-feature/${show.img}.png" alt="${show.title}" class="w-full h-full object-cover">
+      ${show.new ? `<span class="absolute top-3 left-3 z-10 bg-fun-orange text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full">New</span>` : ''}
+      <div class="show-info absolute bottom-0 left-0 right-0 p-4">
+        <!--<h3 class="font-heading text-white text-sm lg:text-base leading-tight">${show.title}</h3>-->
+		<div class="show-info absolute bottom-0 left-0 right-0 p-4">
+			<h3 class="relative z-20
+					   font-heading text-white text-sm lg:text-base
+					   border border-white/30 rounded-lg
+					   bg-black/60 backdrop-blur-sm
+					   px-3 py-1 w-fit max-w-full
+					   whitespace-nowrap overflow-hidden text-ellipsis">
+				${show.title}
+			</h3>
+		</div>
+        <span class="text-white/60 text-xs font-semibold capitalize">${show.genre}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderGames() {
+  const grid = document.getElementById('gamesGrid');
+  grid.innerHTML = games.map((game, i) => `
+    <div class="game-card card-hover aspect-[4/3] relative" style="animation: slideIn 0.5s ease-out ${i * 0.08}s both;" onclick="showToast('Loading: ${game.title}')">
+      <img src="image/${game.img}.jpg" alt="${game.title}" class="w-full h-full object-cover">
+      <div class="play-overlay">
+        <div class="w-16 h-16 rounded-full bg-white/90 flex items-center justify-center shadow-xl">
+          <i data-lucide="play" class="w-7 h-7 text-fun-dark fill-fun-dark ml-1"></i>
+        </div>
+      </div>
+      <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
+        <h3 class="font-bold text-white text-sm lg:text-base">${game.title}</h3>
+      </div>
+    </div>
+  `).join('');
+  lucide.createIcons();
+}
+
+function renderVideos() {
+  const grid = document.getElementById('videosGrid');
+  grid.innerHTML = videos.map((video, i) => `
+    <div class="card-hover cursor-pointer group" style="animation: slideIn 0.5s ease-out ${i * 0.1}s both;" onclick="showToast('Playing: ${video.title}')">
+      <div class="relative aspect-video rounded-2xl overflow-hidden mb-3">
+        <img src="https://picsum.photos/seed/${video.img}/640/360.jpg" alt="${video.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+        <span class="video-duration">${video.duration}</span>
+        <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+          <div class="w-12 h-12 rounded-full bg-white/0 group-hover:bg-white/90 flex items-center justify-center transition-all scale-0 group-hover:scale-100 duration-300">
+            <i data-lucide="play" class="w-5 h-5 text-fun-dark fill-fun-dark ml-0.5"></i>
+          </div>
+        </div>
+      </div>
+      <h3 class="font-bold text-fun-dark text-sm lg:text-base leading-snug mb-1 group-hover:text-fun-orange transition-colors">${video.title}</h3>
+      <div class="flex items-center gap-2 text-xs text-gray-400 font-semibold">
+        <span>${video.show}</span>
+        <span>•</span>
+        <span>${video.views} views</span>
+      </div>
+    </div>
+  `).join('');
+  lucide.createIcons();
+}
+
+function renderSchedule() {
+  const list = document.getElementById('scheduleList');
+  list.innerHTML = schedule.map((item, i) => `
+    <div class="flex items-center gap-4 p-4 rounded-2xl ${item.status === 'now' ? 'bg-white shadow-lg ring-2 ring-fun-green/30' : item.status === 'next' ? 'bg-white/60' : 'bg-white/30 hover:bg-white/50'} transition-all cursor-pointer" style="animation: slideIn 0.4s ease-out ${i * 0.06}s both;" onclick="showToast('Reminder set for ${item.title}!')">
+      <div class="text-center w-20 flex-shrink-0">
+        <span class="font-bold text-fun-dark text-sm">${item.time}</span>
+      </div>
+      <div class="w-1 h-10 rounded-full flex-shrink-0" style="background: ${item.color}"></div>
+      <div class="flex-1 min-w-0">
+        <h4 class="font-bold text-fun-dark text-sm lg:text-base truncate">${item.title}</h4>
+        <p class="text-gray-400 text-xs font-semibold truncate">${item.episode}</p>
+      </div>
+      ${item.status === 'now' ? '<span class="flex-shrink-0 bg-fun-green text-white text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full animate-pulse">On Now</span>' : ''}
+      ${item.status === 'next' ? '<span class="flex-shrink-0 bg-fun-blue/10 text-fun-blue text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full">Up Next</span>' : ''}
+      ${!item.status ? '<i data-lucide="bell" class="w-4 h-4 text-gray-300 flex-shrink-0"></i>' : ''}
+    </div>
+  `).join('');
+  lucide.createIcons();
+}
+
+// ========== HERO CAROUSEL ==========
+let currentSlide = 0;
+const totalSlides = 3;
+let slideInterval;
+
+function goToSlide(n) {
+  currentSlide = n;
+  document.querySelectorAll('.hero-slide').forEach((s, i) => {
+    s.classList.toggle('active', i === n);
+  });
+  document.querySelectorAll('#heroDots button').forEach((d, i) => {
+    d.className = `w-3 h-3 rounded-full transition-all ${i === n ? 'bg-white w-8' : 'bg-white/40'}`;
+  });
+}
+
+function nextSlide() { goToSlide((currentSlide + 1) % totalSlides); resetInterval(); }
+function prevSlide() { goToSlide((currentSlide - 1 + totalSlides) % totalSlides); resetInterval(); }
+function resetInterval() { clearInterval(slideInterval); slideInterval = setInterval(nextSlide, 5000); }
+
+// ========== INTERACTIONS ==========
+function filterShows(btn, genre) {
+  document.querySelectorAll('.category-pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  renderShows(genre);
+}
+
+function toggleSearch() {
+  const overlay = document.getElementById('searchOverlay');
+  overlay.classList.toggle('open');
+  if (overlay.classList.contains('open')) {
+    setTimeout(() => document.getElementById('searchInput').focus(), 300);
+  }
+}
+
+document.getElementById('searchInput')?.addEventListener('input', function(e) {
+  const q = e.target.value.toLowerCase();
+  const results = document.getElementById('searchResults');
+  if (!q) {
+    results.innerHTML = '<p class="text-white/60 font-semibold text-center py-12">Start typing to search...</p>';
+    return;
+  }
+  const matchedShows = shows.filter(s => s.title.toLowerCase().includes(q));
+  const matchedGames = games.filter(g => g.title.toLowerCase().includes(q));
+  let html = '';
+  if (matchedShows.length) {
+    html += `<p class="text-white/40 text-xs font-bold uppercase tracking-wider mb-2">Shows</p>`;
+    matchedShows.forEach(s => {
+      html += `<div class="flex items-center gap-4 p-3 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer transition-colors" onclick="showToast('Opening: ${s.title}'); toggleSearch();">
+        <img src="https://picsum.photos/seed/${s.img}/80/80.jpg" class="w-12 h-12 rounded-lg object-cover">
+        <div><p class="text-white font-bold text-sm">${s.title}</p><p class="text-white/40 text-xs">Show · ${s.genre}</p></div>
+      </div>`;
+    });
+  }
+  if (matchedGames.length) {
+    html += `<p class="text-white/40 text-xs font-bold uppercase tracking-wider mb-2 mt-4">Games</p>`;
+    matchedGames.forEach(g => {
+      html += `<div class="flex items-center gap-4 p-3 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer transition-colors" onclick="showToast('Loading: ${g.title}'); toggleSearch();">
+        <img src="https://picsum.photos/seed/${g.img}/80/80.jpg" class="w-12 h-12 rounded-lg object-cover">
+        <div><p class="text-white font-bold text-sm">${g.title}</p><p class="text-white/40 text-xs">Game · ${g.plays} plays</p></div>
+      </div>`;
+    });
+  }
+  if (!html) html = '<p class="text-white/40 font-semibold text-center py-12">No results found 🤔</p>';
+  results.innerHTML = html;
+});
+
+function toggleMobileMenu() {
+  document.getElementById('mobileMenu').classList.toggle('open');
+}
+
+function navigateTo(section) {
+  toggleMobileMenu();
+  document.getElementById(section)?.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ========== QUIZ ==========
+let quizStep = 0;
+let quizScores = { inventor: 0, chill: 0, explorer: 0, detective: 0 };
+
+function startQuiz() {
+  document.getElementById('quizStartBtn').style.display = 'none';
+  document.getElementById('quizContent').classList.remove('hidden');
+  quizStep = 0;
+  quizScores = { inventor: 0, chill: 0, explorer: 0, detective: 0 };
+  renderQuizQuestion();
+}
+
+function renderQuizQuestion() {
+  const q = quizData[quizStep];
+  document.getElementById('quizNum').textContent = quizStep + 1;
+  document.getElementById('quizQText').textContent = q.question;
+  document.getElementById('quizQuestion').classList.remove('hidden');
+  document.getElementById('quizResult').classList.add('hidden');
+
+  const colors = ['bg-fun-orange/20 hover:bg-fun-orange/40', 'bg-fun-green/20 hover:bg-fun-green/40', 'bg-fun-blue/20 hover:bg-fun-blue/40', 'bg-fun-purple/20 hover:bg-fun-purple/40'];
+  document.getElementById('quizOptions').innerHTML = q.options.map((opt, i) => `
+    <button onclick="answerQuiz('${q.results[i]}')" class="${colors[i]} text-white font-bold p-4 rounded-xl transition-all hover:scale-105 text-left text-sm lg:text-base">
+      ${opt}
+    </button>
+  `).join('');
+}
+
+function answerQuiz(type) {
+  quizScores[type]++;
+  quizStep++;
+  if (quizStep < quizData.length) {
+    renderQuizQuestion();
+  } else {
+    showQuizResult();
+  }
+}
+
+function showQuizResult() {
+  document.getElementById('quizQuestion').classList.add('hidden');
+  document.getElementById('quizResult').classList.remove('hidden');
+  const winner = Object.entries(quizScores).sort((a, b) => b[1] - a[1])[0][0];
+  const r = quizResults[winner];
+  document.getElementById('quizResult').innerHTML = `
+    <div class="w-32 h-32 rounded-full bg-white/20 flex items-center justify-center mx-auto mb-6">
+      <span class="text-6xl">${r.emoji}</span>
+    </div>
+    <h3 class="font-heading text-3xl text-white mb-3">${r.title}</h3>
+    <p class="text-white/70 text-lg font-semibold max-w-md mx-auto mb-8">${r.desc}</p>
+    <button onclick="resetQuiz()" class="bg-white text-fun-purple font-bold px-8 py-3 rounded-full hover:scale-105 transition-transform">Take Again</button>
+  `;
+}
+
+function resetQuiz() {
+  document.getElementById('quizContent').classList.add('hidden');
+  document.getElementById('quizStartBtn').style.display = '';
+}
+
+// ========== EMAIL ==========
+function subscribeEmail() {
+  const input = document.getElementById('emailInput');
+  if (input.value && input.value.includes('@')) {
+    showToast('Subscribed! Check your inbox 🎉');
+    input.value = '';
+  } else {
+    showToast('Please enter a valid email!');
+  }
+}
+
+// ========== TOAST ==========
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+// ========== KEYBOARD ==========
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    document.getElementById('searchOverlay').classList.remove('open');
+    document.getElementById('mobileMenu').classList.remove('open');
+  }
+  if (e.key === '/' && !document.getElementById('searchOverlay').classList.contains('open')) {
+    e.preventDefault();
+    toggleSearch();
+  }
+});
+
+// ========== INIT ==========
+document.addEventListener('DOMContentLoaded', () => {
+  renderShows();
+  renderGames();
+  //renderVideos();
+  renderSchedule();
+  goToSlide(0);
+  slideInterval = setInterval(nextSlide, 5000);
+  lucide.createIcons();
+});
+</script>
+
+</body>
+</html>
